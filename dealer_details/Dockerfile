@@ -1,13 +1,10 @@
-FROM node:18.12.1-bullseye-slim
-
-RUN npm install -g npm@9.1.3
-
-ADD package.json .
-ADD server.js .
-ADD utils/dealers.json /utils/dealers.json
-
-RUN npm install
-
+FROM node:22-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY server.js ./
+COPY utils ./utils
+ENV NODE_ENV=production PORT=8080
 EXPOSE 8080
-
-CMD [ "npm", "start" ]
+USER node
+CMD ["node", "server.js"]

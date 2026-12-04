@@ -1,33 +1,32 @@
-from flask import Flask
-from flask_cors import CORS
+"""Product catalogue and supplying dealers, backed by the lab JSON data."""
 import json
+import os
+from pathlib import Path
+from flask import Flask, jsonify
+from flask_cors import CORS
 
-app = Flask("List of products")
+app = Flask(__name__)
 CORS(app)
+DATA = json.loads(Path(__file__).with_name("products.json").read_text())
 
-@app.route("/products")
-def getProductsList():
-  products = []
-  with open("products.json", "r") as prodfile:
-    data = json.load(prodfile)
-    for product in data["products"]:
-      products.append(product["product"])
-    return {"products":products}
 
-@app.route("/getdealers/<product>")
-def getDealers(product):
-  products = []
-  ret = False
-  with open("products.json", "r") as prodfile:
-    data = json.load(prodfile)
-    for productMeta in data["products"]:
-      if productMeta["product"] == product:
-        ret = True
-        return {"dealers":productMeta["Dealers"]}
-  if ret == False:
-    return {"message":"Could not find dealers for this product"}
+@app.get("/health")
+def health():
+    return {"status": "ok", "service": "products"}
 
-if __name__=="__main__":
-    app.run(debug=True) 
-    # When no port is specified, starts at default port 5000
 
+@app.get("/products")
+def get_products():
+    return jsonify(products=[item["product"] for item in DATA["products"]])
+
+
+@app.get("/getdealers/<product>")
+def get_dealers(product):
+    for item in DATA["products"]:
+        if item["product"] == product:
+            return jsonify(dealers=item["Dealers"])
+    return jsonify(message="Could not find dealers for this product"), 404
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=int(os.getenv("PORT", "5000")), debug=False)
